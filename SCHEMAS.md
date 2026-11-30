@@ -5,7 +5,7 @@ Migrations run in order: `db_schema_0001.sql` (base) → `db_schema_0002.sql` �
 
 Global conventions:
 
-- **Money:** `BIGINT` minor units (cents), never float/decimal. Currency codes are `CHAR(3)` FK → `fx.currencies(code)`.
+- **Money:** `BIGINT` minor units (cents), never float/decimal. Currency codes are `varchar(3)` FK → `fx.currencies(code)` (migration 0011; they were `CHAR(3)` before and were blank-padded).
 - **`updated_at`:** auto-maintained only on tables with the `app.set_updated_at()` trigger (organizations, users, accounts, transactions, budget_progress, holdings). Other tables do not self-update.
 - **Soft delete:** `deleted_at TIMESTAMPTZ` on `identity.users`, `account.accounts`, `tx.transactions`. Other tables use hard deletes.
 - **RLS:** disabled. Opt-in multi-tenancy via `SET LOCAL app.current_org = '<uuid>'` (see commented block at end of 0001).
@@ -40,7 +40,7 @@ Idempotency: consumers check `analytics.processed_events(event_id = uid)` before
 
 | Table                                                                                                                       | Key columns                                                                                                                                                       |
 | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `currencies(code CHAR(3) PK, name, minor_unit)`                                                                             | Seed: USD, EUR, RUB, GBP, JPY (0), CHF, CNY, KZT, UAH, BTC (8), ETH (18). Referenced by all money `currency` columns (FKs added `NOT VALID` + validated in 0002). |
+| `currencies(code varchar(3) PK, name, minor_unit)`                                                                             | Seed: USD, EUR, RUB, GBP, JPY (0), CHF, CNY, KZT, UAH, BTC (8), ETH (18). Referenced by all money `currency` columns (FKs added `NOT VALID` + validated in 0002). |
 | `rates(id BIGSERIAL, base_code → currencies, quote_code → currencies, rate NUMERIC(20,10), as_of DATE, source, created_at)` | `UNIQUE(base, quote, as_of)` + lookup index. Event trigger `fx_rate/hard` on INSERT/DELETE only (no UPDATE trigger).                                              |
 
 ## `account` — accounts and balance ledger
